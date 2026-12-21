@@ -33,20 +33,30 @@ Sube el proyecto a un repositorio privado, impórtalo en Vercel, agrega las vari
 
 ## 4. Servicio de WhatsApp
 
-En el equipo que queda encendido (desactiva la suspensión):
+### En un Mac siempre encendido (recomendado, sin costo)
+
+1. Instala Node.js LTS desde [nodejs.org](https://nodejs.org).
+2. Copia el proyecto en la carpeta de inicio, por ejemplo `~/gym_whatsapp`. No sirve en Documentos, Escritorio ni Descargas: macOS bloquea ahí los servicios automáticos.
+3. Crea `.env.local` con `DATABASE_URL` y `APP_SECRET` (los mismos de Vercel). La contraseña del panel no hace falta en este equipo.
+4. Ejecuta:
 
 ```bash
-npm install
-npm run worker
+cd ~/gym_whatsapp
+./scripts/instalar-mac.sh
 ```
 
-Para que arranque solo y se reinicie si falla:
+Arranca solo al iniciar sesión, se reinicia si falla y evita la suspensión. Los mensajes quedan en `~/Library/Logs/gym-whatsapp.log`.
 
-```bash
-npm install -g pm2
-pm2 start npm --name gym-whatsapp -- run worker
-pm2 save && pm2 startup
-```
+- **Actualizar:** reemplaza los archivos del proyecto (conserva `.env.local` y `data/`) y repite el instalador.
+- **Quitar:** `./scripts/desinstalar-mac.sh`
+- **Tras un corte de luz:** activa el encendido automático y el inicio de sesión automático en Ajustes del Sistema. Con FileVault activo, alguien debe escribir la contraseña del Mac después de cada reinicio.
+- En un portátil: déjalo conectado a la corriente y con la tapa abierta.
+
+### En Linux o Windows
+
+`npm install` y `npm run worker`, con un gestor como [pm2](https://pm2.keymetrics.io) para el arranque automático.
+
+Usa un solo equipo a la vez: dos servicios con la misma base no pueden estar activos.
 
 La sesión queda en `data/whatsapp.db`. Quien tenga ese archivo puede leer y enviar mensajes con el número: no lo compartas ni lo subas a un repositorio.
 

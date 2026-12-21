@@ -1,5 +1,6 @@
 // Servicio que mantiene viva la sesión de WhatsApp Web. Corre en un equipo encendido 24/7; solo hace conexiones salientes.
 import { randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
 import { hostname } from "node:os";
 import { db, migrate } from "../lib/db.ts";
 import { beat } from "./beat.ts";
@@ -10,6 +11,10 @@ const owner = `${hostname()}-${randomUUID().slice(0, 8)}`;
 const wa = new WhatsApp(process.env.SESSION_FILE ?? "data/whatsapp.db");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let stopping = false;
+// Evita que el Mac se suspenda mientras el servicio esté vivo (la pantalla sí puede apagarse).
+if (process.env.KEEP_AWAKE && process.platform === "darwin") {
+  spawn("/usr/bin/caffeinate", ["-is", "-w", String(process.pid)], { stdio: "ignore" }).on("error", () => {}).unref();
+}
 
 async function stop(code = 0) {
   if (stopping) return;
