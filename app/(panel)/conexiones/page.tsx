@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { PROVIDERS, type Provider } from "../../../lib/providers.ts";
 import { call, usePoll } from "../../client.ts";
 import type { Status } from "../nav.tsx";
 import { SaveBar, useConfig } from "../use-config.tsx";
@@ -40,12 +41,15 @@ function WhatsApp({ s, refresh }: { s: Status; refresh: () => void }) {
 
 function Secret({ s, refresh }: { s: Status; refresh: () => void }) {
   const [value, setValue] = useState("");
+  const [provider, setProvider] = useState<Provider>(s.provider);
+  const p = PROVIDERS[provider];
   const [msg, setMsg] = useState<{ bad?: boolean; text: string } | null>(null);
-  const save = () => { setMsg({ text: "Comprobando…" }); call("secrets", "PUT", { key: "openai", value }).then(() => { setValue(""); setMsg({ text: "Clave guardada" }); refresh(); }, (e) => setMsg({ bad: true, text: e.message })); };
+  const save = () => { setMsg({ text: "Comprobando…" }); call("secrets", "PUT", { key: provider, value }).then(() => { setValue(""); setMsg({ text: `Clave guardada. Ahora responde ${p.name}.` }); refresh(); }, (e) => setMsg({ bad: true, text: e.message })); };
   return (
-    <section><h2>OpenAI</h2>
-      <p><span className={`dot ${s.openai ? "on" : "off"}`}>{s.openai ? "Clave configurada" : "Falta la clave"}</span></p>
-      <div className="inline"><label className="grow">{s.openai ? "Reemplazar clave" : "Clave de API"}<input type="password" autoComplete="off" placeholder="sk-…" value={value} onChange={(e) => setValue(e.target.value)} /></label>
+    <section><h2>Inteligencia artificial</h2>
+      <p><span className={`dot ${s.aiKey ? "on" : "off"}`}>{s.aiKey ? `Responde ${PROVIDERS[s.provider].name}` : "Falta la clave"}</span></p>
+      <div className="inline"><label>Proveedor<select value={provider} onChange={(e) => { setProvider(e.target.value as Provider); setMsg(null); }}>{Object.entries(PROVIDERS).map(([k, x]) => <option key={k} value={k}>{x.name}</option>)}</select></label>
+        <label className="grow">{`Clave de API (${p.keysAt})`}<input type="password" autoComplete="off" placeholder="sk-…" value={value} onChange={(e) => setValue(e.target.value)} /></label>
         <button disabled={!value.trim()} onClick={save}>Guardar clave</button></div>
       {msg && <p className={msg.bad ? "error" : "muted"} role="status">{msg.text}</p>}
     </section>

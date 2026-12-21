@@ -1,9 +1,9 @@
 # Recepción: WhatsApp con IA para el gimnasio
 
-Panel en Next.js para enlazar un WhatsApp por QR y responder los chats con OpenAI, usando datos de Google Sheets y agendando en Google Calendar.
+Panel en Next.js para enlazar un WhatsApp por QR y responder los chats con IA (OpenAI o Kimi), usando datos de Google Sheets y agendando en Google Calendar.
 
 ```
-Vercel: panel  <->  Postgres (Supabase)  <->  servicio de WhatsApp (equipo 24/7)  <->  WhatsApp, OpenAI, Google
+Vercel: panel  <->  Postgres (Supabase)  <->  servicio de WhatsApp (equipo 24/7)  <->  WhatsApp, IA, Google
 ```
 
 El servicio de WhatsApp (`worker/`) **no puede correr en Vercel**: mantiene una conexión permanente y Vercel corta sus funciones a los pocos minutos. Sirve cualquier equipo siempre encendido con Node 22.18 o superior. Solo hace conexiones salientes: no hay que abrir puertos. Si se apaga, la IA deja de responder.
@@ -52,7 +52,7 @@ La sesión queda en `data/whatsapp.db`. Quien tenga ese archivo puede leer y env
 
 ## 5. Conexiones en el panel
 
-1. **OpenAI:** pega la clave de API.
+1. **Inteligencia artificial:** elige OpenAI o Kimi y pega su clave de API. Para Kimi debe ser de [platform.kimi.ai](https://platform.kimi.ai) (pago por uso, requiere recarga); la membresía de Kimi y Kimi Code son productos distintos.
 2. **Google:**
    1. En [Google Cloud](https://console.cloud.google.com) crea un proyecto y habilita *Google Sheets API* y *Google Calendar API*.
    2. En **IAM y administración > Cuentas de servicio** crea una cuenta, y en **Claves** crea una de tipo JSON. Pega su contenido en el panel.

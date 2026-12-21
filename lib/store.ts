@@ -4,6 +4,7 @@ import { Config } from "./config.ts";
 import { open, seal } from "./crypto.ts";
 import { db } from "./db.ts";
 import type { Turn } from "./agent.ts";
+import { type Provider, PROVIDERS } from "./providers.ts";
 
 export const TEST_JID = "prueba@panel";
 export type Chat = {
@@ -20,7 +21,7 @@ export async function setSetting(key: string, value: unknown) {
 }
 export const getConfig = async () => Config.parse((await getSetting("config")) ?? {});
 
-export type SecretKey = "openai" | "google";
+export type SecretKey = Provider | "google";
 export async function getSecret(key: SecretKey) {
   const [row] = await db()`select value from gym.secrets where key = ${key}`;
   return row ? open(row.value) : undefined;
@@ -30,10 +31,13 @@ export async function setSecret(key: SecretKey, value: string) {
   await db()`insert into gym.secrets (key, value) values (${key}, ${seal(value)}) on conflict (key) do update set value = excluded.value`;
 }
 
-export async function getOpenAI() {
-  const apiKey = await getSecret("openai");
-  if (!apiKey) throw new Error("Falta la clave de OpenAI (Conexiones)");
-  return new OpenAI({ apiKey, timeout: 60_000 });
+export const aiClient = (provider: Provider, apiKey: string, timeout = 90_000) =>
+  new OpenAI({ apiKey, baseURL: PROVIDERS[provider].baseURL ?? "https://api.openai.com/v1", timeout, maxRetries: 1 });
+export async function getAI(cfg: Config) {
+  const { provider } = cfg.assistant;
+  const apiKey = await getSecret(provider);
+  if (!apiKey) throw new Error(`Falta la clave de ${PROVIDERS[provider].name} (Conexiones)`);
+  return aiClient(provider, apiKey);
 }
 export async function getServiceAccount() {
   const raw = await getSecret("google");

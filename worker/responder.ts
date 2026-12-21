@@ -1,13 +1,13 @@
 import { runAgent } from "../lib/agent.ts";
 import { db } from "../lib/db.ts";
-import { type Chat, getConfig, getGoogle, getOpenAI, history, saveChatData, TEST_JID } from "../lib/store.ts";
+import { type Chat, getConfig, getGoogle, getAI, history, saveChatData, TEST_JID } from "../lib/store.ts";
 
 /** No se contesta lo que llegó hace más de esto (p. ej. tras una desconexión). */
 const MAX_AGE_MINUTES = 10;
 const MAX_REPLIES_PER_HOUR = 30;
 
 export type Send = (jid: string, text: string, waId: string) => Promise<void>;
-export type Deps = { send: Send; newId: () => string; typing?: (jid: string) => Promise<void>; openai?: typeof getOpenAI; google?: typeof getGoogle };
+export type Deps = { send: Send; newId: () => string; typing?: (jid: string) => Promise<void>; openai?: typeof getAI; google?: typeof getGoogle };
 
 const aiAllowed = () => db()`ai_enabled and (ai_paused_until is null or ai_paused_until < now())`;
 
@@ -36,7 +36,7 @@ async function answer(chat: Chat, lastId: number, cfg: Awaited<ReturnType<typeof
     const [{ n }] = await sql`select count(*)::int as n from gym.messages where chat_id = ${chat.id} and role = 'ai' and created_at > now() - interval '1 hour'` as unknown as [{ n: number }];
     if (n >= MAX_REPLIES_PER_HOUR) return await escalate(chat.id, "Demasiadas respuestas automáticas en una hora");
     await deps.typing?.(chat.jid).catch(() => {});
-    const [openai, google] = await Promise.all([(deps.openai ?? getOpenAI)(), (deps.google ?? getGoogle)(cfg)]);
+    const [openai, google] = await Promise.all([(deps.openai ?? getAI)(cfg), (deps.google ?? getGoogle)(cfg)]);
     const result = await runAgent({
       openai, cfg, ...google,
       chat: { key: String(chat.id), phone: chat.phone, data: chat.data },

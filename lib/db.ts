@@ -4,6 +4,8 @@ const g = globalThis as { __sql?: postgres.Sql };
 /** Conexión perezosa: `next build` no necesita base de datos. */
 export function db(): postgres.Sql {
   if (!process.env.DATABASE_URL) throw new Error("Falta DATABASE_URL");
+  // Sin esta revisión, el error de conexión mostraría parte de la contraseña.
+  if (!URL.canParse(process.env.DATABASE_URL)) throw new Error("DATABASE_URL no es válida: la contraseña tiene símbolos sin codificar. Ejecuta: npm run clave-db");
   // prepare:false porque el pooler de Supabase (modo transacción) no admite sentencias preparadas.
   return (g.__sql ??= postgres(process.env.DATABASE_URL, { prepare: false, max: 3, idle_timeout: 30, connect_timeout: 15, onnotice: () => {} }));
 }

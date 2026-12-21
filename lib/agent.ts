@@ -4,6 +4,7 @@ import { zodResponsesFunction } from "openai/helpers/zod";
 import { z } from "zod";
 import { AgendaError, availability, book, cancel, upcoming, type Calendar } from "./agenda.ts";
 import type { Config } from "./config.ts";
+import { PROVIDERS } from "./providers.ts";
 import { asTable, rowsForPhone, type Sheets } from "./google.ts";
 import { DAYS, human, localParts, weekday } from "./time.ts";
 
@@ -132,18 +133,16 @@ export async function runAgent(input: AgentInput): Promise<AgentResult> {
     model: cfg.assistant.model,
     instructions: instructions(cfg, { calendar: !!calendar, sheets: !!sheets }),
     tools: tools.map((t) => t.def),
-    store: false,
-    include: ["reasoning.encrypted_content" as const],
-    max_output_tokens: 4000,
+    ...PROVIDERS[cfg.assistant.provider].options,
   };
 
   for (let round = 0; round < 8; round++) {
     const res = await input.openai.responses.create({ ...base, input: items });
-    if (res.status !== "completed") throw new Error(`OpenAI no completó la respuesta (${res.incomplete_details?.reason ?? res.error?.message ?? res.status})`);
+    if (res.status !== "completed") throw new Error(`La IA no completó la respuesta (${res.incomplete_details?.reason ?? res.error?.message ?? res.status})`);
     const calls = res.output.filter((o) => o.type === "function_call");
     if (!calls.length) {
       const text = res.output_text.trim();
-      if (!text) throw new Error("OpenAI devolvió una respuesta vacía");
+      if (!text) throw new Error("La IA devolvió una respuesta vacía");
       return { text, handoff };
     }
     items.push(...(res.output as ResponseInputItem[]));

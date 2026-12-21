@@ -1,4 +1,5 @@
 "use client";
+import { PROVIDERS } from "../../../lib/providers.ts";
 import { SaveBar, useConfig } from "../use-config.tsx";
 
 const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -34,7 +35,7 @@ export default function Asistente() {
         </div>
         <label>Instrucciones adicionales<textarea rows={4} placeholder="Ej.: invita siempre a agendar una clase de prueba." value={cfg.assistant.instructions} onChange={(e) => edit((c) => { c.assistant.instructions = e.target.value; })} /></label>
         <div className="grid three">
-          <label>Modelo de OpenAI<input value={cfg.assistant.model} onChange={(e) => edit((c) => { c.assistant.model = e.target.value.trim(); })} /></label>
+          <label>{`Modelo de ${PROVIDERS[cfg.assistant.provider].name}`}<datalist id="modelos">{PROVIDERS[cfg.assistant.provider].models.map((m) => <option key={m} value={m} />)}</datalist><input list="modelos" value={cfg.assistant.model} onChange={(e) => edit((c) => { c.assistant.model = e.target.value.trim(); })} /></label>
           <label>Espera antes de responder (s)<input type="number" min={2} max={60} value={cfg.assistant.waitSeconds} onChange={(e) => edit((c) => { c.assistant.waitSeconds = num(e.target.value); })} /></label>
           <label>Pausa si responde el equipo (min)<input type="number" min={5} max={1440} value={cfg.assistant.pauseMinutes} onChange={(e) => edit((c) => { c.assistant.pauseMinutes = num(e.target.value); })} /></label>
         </div>

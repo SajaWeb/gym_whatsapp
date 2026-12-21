@@ -65,3 +65,13 @@ test("teléfonos, enlaces, cifrado y sesión", () => {
   assert.throws(() => Config.parse({ hours: ["8-5", "", "", "", "", "", ""] }));
   assert.throws(() => Config.parse({ google: { sheets: [{ tab: "Socios", mode: "private" }] } }));
 });
+test("envía a cada proveedor solo las opciones que admite", async () => {
+  const chat = { key: "1", phone: "", data: {} };
+  const kimi = fakeOpenAI([{ calls: [["nada", {}]] }, { say: "ok" }]), openai = fakeOpenAI([{ say: "ok" }]);
+  await runAgent({ ...base, cfg: Config.parse({ assistant: { provider: "kimi", model: "kimi-k3.1-pro" } }), openai: kimi, chat });
+  await runAgent({ ...base, openai, chat });
+  assert.deepEqual(kimi.seen[0].reasoning, { effort: "low" });
+  assert.ok(!("store" in kimi.seen[0]) && !("include" in kimi.seen[0]));
+  assert.equal(kimi.seen[1].input.at(-1).type, "function_call_output");
+  assert.equal(openai.seen[0].store, false);
+});

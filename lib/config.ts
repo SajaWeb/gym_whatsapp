@@ -20,6 +20,7 @@ export const Config = z.object({
     name: z.string().max(60).default("Sofía"),
     tone: z.string().max(300).default("Cercano, motivador y breve. Tutea al cliente."),
     instructions: z.string().max(8000).default(""),
+    provider: z.enum(["openai", "kimi"]).default("openai"),
     model: z.string().min(1).max(80).default("gpt-6-luna"),
     waitSeconds: z.number().int().min(2).max(60).default(6),
     pauseMinutes: z.number().int().min(5).max(1440).default(60),

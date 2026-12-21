@@ -22,7 +22,11 @@ async function stop(code = 0) {
 process.on("SIGINT", () => void stop());
 process.on("SIGTERM", () => void stop());
 
-await migrate();
+try { await migrate(); } catch (e) {
+  const { code, message } = e as { code?: string; message: string };
+  console.error(code === "28P01" ? "La contraseña de la base de datos no es correcta. Ejecuta: npm run clave-db" : `No se pudo conectar a la base de datos: ${message}`);
+  process.exit(1);
+}
 while (!(await beat(owner))) { console.log("Ya hay otro servicio activo; esperando a que termine…"); await sleep(10_000); }
 console.log("Servicio iniciado");
 // Quedaron a medias en un cierre inesperado: no se sabe si salieron, así que no se repiten.
