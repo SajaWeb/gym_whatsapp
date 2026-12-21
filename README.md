@@ -33,7 +33,7 @@ Sube el proyecto a un repositorio privado, impórtalo en Vercel, agrega las vari
 
 ## 4. Servicio de WhatsApp
 
-### En un Mac siempre encendido (recomendado, sin costo)
+### En un Mac con macOS 11 o posterior
 
 1. Instala Node.js LTS desde [nodejs.org](https://nodejs.org).
 2. Copia el proyecto en la carpeta de inicio, por ejemplo `~/gym_whatsapp`. No sirve en Documentos, Escritorio ni Descargas: macOS bloquea ahí los servicios automáticos.
@@ -52,7 +52,19 @@ Arranca solo al iniciar sesión, se reinicia si falla y evita la suspensión. Lo
 - **Tras un corte de luz:** activa el encendido automático y el inicio de sesión automático en Ajustes del Sistema. Con FileVault activo, alguien debe escribir la contraseña del Mac después de cada reinicio.
 - En un portátil: déjalo conectado a la corriente y con la tapa abierta.
 
-### En Linux o Windows
+### En un PC con Windows 10 u 11 de 64 bits
+
+1. Instala Node.js LTS (x64) desde [nodejs.org](https://nodejs.org).
+2. Deja el proyecto en `C:\gym_whatsapp`.
+3. Haz doble clic en `scripts\instalar-windows.cmd` y acepta el permiso de administrador. Pide `DATABASE_URL` y `APP_SECRET` (los mismos de Vercel).
+
+Arranca con Windows aunque nadie inicie sesión, se reinicia si falla y desactiva la suspensión con corriente. Los mensajes quedan en `data\servicio.log`.
+
+- **Actualizar:** reemplaza los archivos del proyecto (conserva `.env.local` y `data\`) y repite el instalador.
+- **Quitar:** `scripts\desinstalar-windows.cmd`
+- **Tras un corte de luz:** activa en la BIOS el encendido automático al volver la energía.
+
+### En Linux
 
 `npm install` y `npm run worker`, con un gestor como [pm2](https://pm2.keymetrics.io) para el arranque automático.
 
