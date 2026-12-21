@@ -1,0 +1,81 @@
+# Recepción: WhatsApp con IA para el gimnasio
+
+Panel en Next.js para enlazar un WhatsApp por QR y responder los chats con OpenAI, usando datos de Google Sheets y agendando en Google Calendar.
+
+```
+Vercel: panel  <->  Postgres (Supabase)  <->  servicio de WhatsApp (equipo 24/7)  <->  WhatsApp, OpenAI, Google
+```
+
+El servicio de WhatsApp (`worker/`) **no puede correr en Vercel**: mantiene una conexión permanente y Vercel corta sus funciones a los pocos minutos. Sirve cualquier equipo siempre encendido con Node 22.18 o superior. Solo hace conexiones salientes: no hay que abrir puertos. Si se apaga, la IA deja de responder.
+
+> WhatsApp Web por QR no es una integración oficial y WhatsApp puede restringir o bloquear el número. Úsalo solo para contestar a quien escribe, nunca para mensajes masivos.
+
+## 1. Base de datos
+
+1. Crea un proyecto en [Supabase](https://supabase.com).
+2. En **Connect**, copia la cadena **Transaction pooler** (puerto 6543) y agrega `?sslmode=require` al final.
+
+Las tablas se crean solas, en el esquema `gym`.
+
+## 2. Variables
+
+Los mismos tres valores van en Vercel y en el equipo del servicio (archivo `.env.local`; ver `.env.example`):
+
+| Variable | Valor |
+|---|---|
+| `DATABASE_URL` | Cadena de Supabase |
+| `APP_SECRET` | `openssl rand -hex 32`. Cifra las claves guardadas |
+| `ADMIN_PASSWORD` | Contraseña del panel, mínimo 10 caracteres |
+
+## 3. Panel en Vercel
+
+Sube el proyecto a un repositorio privado, impórtalo en Vercel, agrega las variables y despliega.
+
+## 4. Servicio de WhatsApp
+
+En el equipo que queda encendido (desactiva la suspensión):
+
+```bash
+npm install
+npm run worker
+```
+
+Para que arranque solo y se reinicie si falla:
+
+```bash
+npm install -g pm2
+pm2 start npm --name gym-whatsapp -- run worker
+pm2 save && pm2 startup
+```
+
+La sesión queda en `data/whatsapp.db`. Quien tenga ese archivo puede leer y enviar mensajes con el número: no lo compartas ni lo subas a un repositorio.
+
+## 5. Conexiones en el panel
+
+1. **OpenAI:** pega la clave de API.
+2. **Google:**
+   1. En [Google Cloud](https://console.cloud.google.com) crea un proyecto y habilita *Google Sheets API* y *Google Calendar API*.
+   2. En **IAM y administración > Cuentas de servicio** crea una cuenta, y en **Claves** crea una de tipo JSON. Pega su contenido en el panel.
+   3. Comparte la hoja (Lector) y el calendario ("Hacer cambios en los eventos") con el correo que muestra el panel.
+   4. Pega el enlace de la hoja y el ID del calendario (Calendar > Configuración del calendario > Integrar el calendario) y usa **Guardar y comprobar**.
+3. **WhatsApp:** Enlazar WhatsApp y escanear el QR.
+
+Configura el **Asistente**, ensáyalo en **Probar** y al final activa **Responder automáticamente**.
+
+## Cómo se comporta
+
+- La primera fila de cada hoja son los títulos. En una hoja **pública** cualquier cliente puede preguntar por su contenido; en una **privada** solo recibe las filas con su número de WhatsApp.
+- Un evento creado a mano en el calendario bloquea ese horario para todos los servicios. Los de todo el día (festivos) deben marcarse como **Ocupado**.
+- Cada servicio tiene sus propios cupos, independientes de los demás.
+- Si alguien del equipo responde, desde el celular o el panel, la IA se pausa en ese chat.
+- Si la IA falla o el cliente pide una persona, el chat queda como **Necesita atención** y la IA se detiene ahí hasta que la reactives.
+- No contesta grupos ni mensajes de hace más de 10 minutos, y no entiende audios ni imágenes: pide que lo escriban.
+
+## Desarrollo
+
+```bash
+npm run dev:db      # Postgres en memoria; imprime el DATABASE_URL
+npm run dev         # panel
+npm test
+npm run typecheck
+```
